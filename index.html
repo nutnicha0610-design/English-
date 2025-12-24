@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BAIBUABARN - Home Dining Terrace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #FDFBF0; color: #000000; }
+        .bg-green-primary { background-color: #2D5A27; }
+        .bg-brown-dark { background-color: #3E2723; }
+        .header-group { font-size: 1.5rem; font-weight: 800; border-bottom: 4px solid #6F4E37; margin-top: 2.5rem; margin-bottom: 1.2rem; color: #3E2723; text-transform: uppercase; }
+        .menu-item-text { color: #000000 !important; font-weight: 500; font-size: 1.1rem; }
+        .tab-content { display: none; }
+        .active-tab { display: block; }
+        .modal-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); }
+        .opt-btn { border: 1px solid #ddd; padding: 10px; border-radius: 12px; font-size: 0.85rem; transition: all 0.2s; }
+        .opt-active { background-color: #2D5A27; color: white; border-color: #2D5A27; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <header class="bg-green-primary text-white p-6 sticky top-0 z-50 text-center shadow-lg">
+        <h1 class="text-3xl font-black tracking-tighter">BAIBUABARN</h1>
+        <p class="text-[10px] tracking-[0.3em] uppercase opacity-90">home dining terrace</p>
+    </header>
+
+    <div class="bg-brown-dark p-3 sticky top-[92px] z-50 shadow-md">
+        <div class="max-w-md mx-auto flex items-center gap-3 text-white">
+            <label class="font-bold">Table:</label>
+            <input type="number" id="table-no" class="w-16 h-9 rounded-lg text-black text-center font-bold outline-none" placeholder="0">
+            <div class="relative flex-1">
+                <input type="text" id="search-input" onkeyup="searchMenu()" class="w-full h-9 pl-9 pr-3 rounded-lg text-black text-sm outline-none" placeholder="Search menu...">
+                <svg class="w-4 h-4 absolute left-3 top-2.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bg-white shadow-sm overflow-x-auto whitespace-nowrap sticky top-[152px] z-40 border-b border-gray-200">
+        <div class="flex p-3 gap-2" id="tab-nav"></div>
+    </nav>
+
+    <main class="p-5 max-w-md mx-auto" id="menu-container"></main>
+
+    <div id="modal" class="modal-overlay fixed inset-0 hidden z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 id="m-name" class="text-xl font-black mb-4 border-b pb-2"></h3>
+            
+            <div class="mb-4 flex justify-between items-center bg-gray-50 p-3 rounded-2xl">
+                <span class="font-bold">Quantity</span>
+                <div class="flex items-center gap-4">
+                    <button onclick="mQty(-1)" class="w-10 h-10 bg-white border rounded-full font-bold">-</button>
+                    <span id="m-qty" class="text-xl font-bold">1</span>
+                    <button onclick="mQty(1)" class="w-10 h-10 bg-white border rounded-full font-bold">+</button>
+                </div>
+            </div>
+
+            <div id="options-area" class="space-y-4">
+                <div id="spice-box">
+                    <p class="font-bold mb-2">Spicy Level</p>
+                    <div class="grid grid-cols-2 gap-2" id="spice-opts"></div>
+                </div>
+                <div id="soup-box" class="hidden">
+                    <p class="font-bold mb-2">Soup Type</p>
+                    <div class="grid grid-cols-2 gap-2" id="soup-opts"></div>
+                </div>
+                <div id="egg-box" class="hidden">
+                    <p class="font-bold mb-2">Add Egg (+)</p>
+                    <div class="grid grid-cols-2 gap-2" id="egg-opts"></div>
+                </div>
+                <div id="sweet-box" class="hidden">
+                    <p class="font-bold mb-2">Sweetness Level</p>
+                    <div class="grid grid-cols-2 gap-2" id="sweet-opts"></div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <p class="font-bold mb-2 text-gray-700">Special Instructions</p>
+                <textarea id="m-note" class="w-full border p-3 rounded-xl text-sm bg-gray-50" rows="2" placeholder="e.g. No peanuts, no MSG..."></textarea>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeM()" class="flex-1 py-3 font-bold text-gray-400">Cancel</button>
+                <button id="modal-confirm-btn" onclick="add()" class="flex-1 py-3 bg-green-primary text-white rounded-xl font-bold shadow-lg">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-btn" class="fixed bottom-6 left-4 right-4 bg-brown-dark text-white p-4 rounded-2xl flex justify-between items-center shadow-2xl z-50 hidden" onclick="showPage(16)">
+        <div class="flex items-center gap-3">
+            <div class="bg-white text-brown-dark w-9 h-9 rounded-full flex items-center justify-center font-black" id="cart-num">0</div>
+            <span class="font-bold">View Order List</span>
+        </div>
+        <div class="bg-green-600 px-3 py-1 rounded-lg text-xs font-bold animate-pulse">Confirm Order</div>
+    </div>
+
+    <script>
+        // Mapping for English to Thai conversion for kitchen email
+        const translationMap = {
+            // Categories
+            "Recommended 🌟": "เมนูแนะนำ 🌟",
+            "Rice dishes / Basil": "จานเดียว/กะเพรา",
+            "Rice dishes / Stir-fry": "จานเดียว/คั่ว",
+            "Rice dishes / Curry Paste": "จานเดียว/พริกแกง",
+            "Set Menu ": "อาหารชุด SET",
+            "Noodles & Pasta": "เมนูเส้น",
+            "Soup / Tom Yum": "ต้มยำ/ซุป",
+            "Appetizers / Entree": "ของทานเล่น",
+            "Stir-fried ": "กับข้าว/ผัด",
+            "Spicy Thai style salad": "ลาบ/ยำ/ตำ",
+            "Spicy Thai style Dip": "ลวกจิ้ม",
+            "Milk & Tea & Coffee": "น้ำ/ดื่ม",
+            "Herbal drinks & Soda": "โซดา",
+            "Beer": "เบียร์",
+            "Fruit Smoothies": "น้ำปั่น",
+
+            // Options
+            "Non-Spicy": "ไม่เผ็ด", "Mild": "เผ็ดน้อย", "Medium": "เผ็ดปกติ", "Spicy": "เผ็ดมาก",
+            "Creamy Soup": "น้ำข้น", "Clear Soup": "น้ำใส",
+            "No Egg": "ไม่เพิ่มไข่", "Fried Egg": "ไข่ดาว", "Omelet": "ไข่เจียว", "Creamy Omelet": "ไข่ข้น", "Boiled Egg": "ไข่ต้ม",
+            "No Sugar": "ไม่หวาน", "Less Sweet": "หวานน้อย", "Normal Sweet": "หวานปกติ", "Extra Sweet": "หวานมาก"
+        };
+
+        const menuData = [
+            { id: 1, name: "Recommended 🌟", items: ["Minced Pork Basil with Creamy Omelet Rice", "Shrimp Spicy Salad with Vegetables Set", "Stuffed Egg Tofu with Sweet Gravy", "Pork Ribs Soup with Chamuang Leaves"] },
+            { id: 2, name: "Rice dishes / Basil", items: ["Steamed Rice (Dish)", "Steamed Rice (Pot)", "Sticky Rice", "{H}Holy Basil", "Stir-fried Thai basil with minced pork and egg tofu and Japanese style omelette on rice", "Stir-fried Thai basil with minced pork on rice 🐷", "Stir-fried Thai basil wi with sliced pork on rice 🐷", "Stir-fried Thai basil with minced chicken on rice 🐔", "Stir-fried Thai basil with sliced chicken on rice 🐔", "Stir-fried Thai basil with crispy pork on rice 🐽", "Stir-fried Thai basil with mushroom on rice 🍄‍🟫", "Stir-fried Thai basil with shrimp on rice🦐", "Stir-fried Thai basil with squid on rice🦑", "Stir-fried Thai basil with pork neck on rice 🐽", "Stir-fried Thai basil with deep-fried sea bass on rice🐟", "{H}Garlic & Pepper🧄", "Stir-fried garlic with pork on rice 🐷", "Stir-fried garlic with chicken on rice 🐔", "Stir-fried garlic with shrimp on rice 🦐", "Stir-fried garlic with squid on rice 🦑", "Stir-fried garlic with pork belly on rice 🐽", "Stir-fried garlic with fried sea bass on rice 🐟", "Deep-fried shrimp with sweet and sour paste on rice 🦐", "Deep-fried squid with sweet and sour paste on rice 🦑", "Deep-fried sea bass with sweet and sour paste on rice 🐟"] },
+            { id: 3, name: "Rice dishes / Stir-fry", items: ["Thai fried rice with egg🥚", "Thai fried rice with egg and pork 🐷", "Thai fried rice with egg and chicken 🐔", "Thai fried rice with egg and shrimp🦐", "Thai fried rice with egg and  squid🦑", "Thai fried rice with egg and fried sea bass 🐟", "Thai fried rice with grilled pork neck and E-sarn dip 🐽", "Thai fried rice with chinese pork sausage", "{H}Chili & Garlic Stir-fry", "Stir-fried garlic and chilli with pork🐷", "Stir-fried garlic and chilli with chicken 🐔", "Stir-fried garlic and chilli with shrimp🦐", "Stir-fried garlic and chilli with squid🦑", "Stir-fried garlic and chilli with deep-fried sea bass 🐟"] },
+            { id: 4, name: "Rice dishes / Curry Paste", items: ["Stir-fried Chinese kale with crispy pork", "Stir-fried Chinese kale with crispy pork and fried egg", "Spicy Thai curry paste with crispy pork on rice", "Spicy Thal curry paste with shrimp on rice", "Spicy Thal curry paste with squid on rice", "Spicy Thai curry paste with deep-fried see bass on rice", "Spicy Thai curry paste with pork & fried egg on rice", "Spicy Thai curry paste with chicken & fried egg on rice", "Stir-fried morning glory with crispy pork on rice", "{H} omelette Rice", "Thai omelette with minced pork on rice", "Thai omelette with minced chicken on rice", "Thai omelette with minced shrimp on rice", "Thai omelette on rice"] },
+            { id: 5, name: "Set Menu", items: ["Rice with spicy shrimp soup (Tom Yum Kung) and minced pork thai omelett", "Rice with deep fried flavored sea bass and minced port clear- soup with egg tofu", "Spicy Papaya salad and deep-fried chicken wings", "Stir-fried garlic sea bass on rice and Spicy chilli shrimp dip with vegetables"] },
+            { id: 6, name: "Noodles & Pasta", items: ["{H}Pad Thai", "Vegetable Pad Thai", "Pork Pad Thai", "Chicken Pad Thai", "Shrimp Pad Thai", "Squid Pad Thai", "Seafood Pad Thai", "Pad Si Ew", "Pad Ki Mao", "Pad Mama", "{H}Suki", "Pork Suki Soup", "Chicken Suki Soup", "Stir-fried Pork Suki", "Stir-fried Chicken Suki", "{H}Spaghetti", "Spaghetti with Tomato Sauce", "Spaghetti with Chili & Garlic", "Spaghetti Ki Mao Vegetable", "Spaghetti Ki Mao Pork", "Spaghetti Ki Mao Chicken", "Spaghetti Ki Mao Shrimp", "Spaghetti Ki Mao Squid", "Spaghetti Ki Mao Seafood", "Spaghetti Carbonara withdeep-fried bacons"] },
+            { id: 7, name: "Soup / Tom Yum", items: ["{H}Clear Soup", "Minced pork clear soup with Ivy gourd leaves", "Minced pork clear soup with Ivy gourd leaves and tofu", "Thai omelette clear soup with spring onion", "Minced pork clear soup with Chinese cabbage", "{H}Tom Yum", "Tom Yum Goong (Shrimp)", "Tom Yum Chicken", "Tom Yum Seafood", "Spare ribs spicy E-sarn soup(Tom Saap)", "Spicy coconut milk soup with shrimp and Pak-kut", "Spicy lemon grass soup with squid", "Spicy coconut milk and galangal soup with chicken(Tom Kha Gai )", "Spicy coconut milk and galangal soup with seafood"] },
+            { id: 8, name: "Appetizers / Entree", items: ["Deep-fried pork", "Grilled E-sarn sausages", "Pork Gyoza", "Deep-fried shrimp cakes", "French Fries", "Chicken Nuggets", "Deep fried chicken wings with flour", "Deep fried chicken tendors with flour", "Baked chicken wings with spicy sauce", "Grilled Pork Neck", "{H}Fried Batter", "Deep-fried shrimp with flour", "Deep-fried squid with flour", "Deep-fried mushroom with flour", "Fried Chinese sausage", "Fried Thai pork sausage"] },
+            { id: 9, name: "Stir-fried", items: ["Stir-fried garlic pork belly with spicy seafood sauce", "Stir-fried garlic and chilli with minced pork", "Stir-fried garlic and chilli with minced chicken", "Stir-fried garlic and chilli with seafood", "Stir-fried garlic and chilli with egg tofu and minced pork", "{H}Omelet", "Thai omelette", "Deep-fried egg with tamarined sauce", "Thai omelette with minced pork", "Thai omelette with minced chicken", "Thai omelette with minced shrimp", "{H}Basil Stir-fry (No Rice)", "Stir-fried Thai Basil with Sliced Pork", "Stir-fried Thai Basil with Sliced Chicken", "Stir-fried Thai Basil with Minced Pork", "Stir-fried Thai Basil with Minced Chicken", "Stir-fried Thai Basil with Seafood", "Stir-fried Thai Basil with Egg Tofu & Minced Pork", "{H}Stir-fried Veggies", "Stir-fried vegetables with shell sauce (Morning Glory)", "Stir-fried vegetables with shell sauce (Bean Sprouts & Tofu)", "Stir-fried vegetables with shell sauce (Chinese Cabbage)", "Stir-fried Ivy Gourd leaves with Egg", "Stir-fried Cabbage with Fish Sauce", "Fried Shrimp with sweet and sour paste", "Fried Shrimp with Triple Flavor Sauce", "Fried Sea Bass with sweet and sour paste", "Fried Sea Bass with Triple Flavor Sauce", "{H}Garlic Stir-fry", "Stir-fried garlic with pork", "Stir-fried garlic with chicken", "Stir-fried garlic with seafood", "Stir-fried garlic with pork liver", "{H}Curry Paste Stir-fry", "Spicy Thai curry paste with pork", "Spicy Thai curry paste with chicken", "Spicy Thai curry paste with crispy pork", "Spicy Thai curry paste with seafood"] },
+            { id: 10, name: "Spicy Thai style salad", items: ["{H}Larb", "Spicy E-sarn style salad with deep-fried sea bass", "Spicy E-sarn style salad with minced pork", "Spicy E-sarn style salad with minced chicken", "Spicy E-sarn style salad with seafood", "Spicy E-sarn style salad with crispy pork", "Spicy E-sarn style salad with mushroom", "Spicy E-sarn style salad with pork liver(Tap Wan)", "Spicy E-sarn style salad with pork neck", "{H}Spicy Salad (Yum)", "Spicy Mama Noodles with Minced Pork", "Spicy Mama Noodles with Minced Chicken", "Spicy Mama Noodles with Seafood", "Spicy Glass Noodle Salad with Seafood", "Spicy Glass Noodle Salad with Shrimp", "Spicy Glass Noodle Salad with Minced Pork", "Spicy Glass Noodle Salad with Minced Chicken", "Spicy Pak-kut salad with minced pork and shrimp", "Spicy salad with shrimp", "Spicy salad with Raw shrimp", "Spicy salad with pork neck", "Spicy salad with Thai pork sausage", "Spicy salad with Chinese pork sausage", "Spicy salad with fried eggs", "{H}Som Tum", "(Som Tum Thai) Spicy Papaya salad with carrots, tomato, peanuts, long beans, dried shrimp", "Spicy Papaya salad with carrots, tomato, peanuts, long beans, dried shrimp and salted fermented egg", "Spicy Papaya salad with carrots, tomato, peanuts, long beans and seafood", "Spicy Papaya salad with crab and fermented fish", "Spicy tomato salad with carrots, peanuts, long beans, dried shrimp"] },
+            { id: 11, name: "Spicy Thai style Dip", items: ["Streamed sea bass with Spicy and sour seafood dip", "Streamed pork with Spicy and sour seafood dip", "Streamed chicken with Spicy and sour seafood dip", "Pork sausages with Spicy and sour seafood dip", "Freash shrimp with Spicy and sour seafood dip", "Seafood with Spicy and sour seafood dip"] },
+            { id: 12, name: "Milk & Tea & Coffee", items: ["Ice Matcha Latte🍵", "Ice Thai Green Tea Milk🧊", "Ice Thai Black Tea🧊", "Iced Thai Milk Tea 🧊", "Iced Thai Lemon Tea🧊", "Ice Cocoa🧊", "Ice Milk with caramel🧊", "Ice Thai Pink Milk🧊", "Ice Thai Blue Milk🧊", "O-Liang (Ice Thai Black Coffee)", "Ice Thai Black coffee with Milk", "Hot Tea Pot (Green tea/Jasmin/Earl Grey/Gamomille) ☕️", "Hot/Ice Americano coffee", "Hot Ginger Tea", "Iced Ginger Tea", "{H}Bottled Drinks", "(Small) Water", "(Large) Water", "Cola", "Red Soda", "Green Soda", "Sprite", "Soda Water", " Palm Juice", "Sugarcane juice", "Oishi Green Tea (Original/Japanese rice/Honey Lemon)"] },
+            { id: 13, name: "Herbal drinks & Soda", items: ["Honey Lemon Soda", "Butterfly Pea Lemon Soda", "Red syrup with lemon soda", "Green syrup with lemon soda", "Matcha with lemon soda", "Lychee Soda", "Strawberry Soda", "Roselle tea soda", "Orange Soda", "Soda"] },
+            { id: 14, name: "Beer", items: ["Singha (Small)", "Singha (Large)", "Leo (Can)", "Leo (Bottle)", "Chang", "Heineken"] },
+            { id: 15, name: "Fruit Smoothies", items: ["Watermelon Smoothie", "Banana Smoothie", "Orange Smoothie", "Lemon Smoothie", "Passion Fruit Smoothie", "Strawberry Smoothie"] }
+        ];
+
+        // English to Thai item name mapping
+        const itemThaiMap = {
+            "Minced Pork Basil with Creamy Omelet Rice": "ข้าวกะเพราหมูสับไข่ข้น",
+            "Shrimp Spicy Salad with Vegetables Set": "ชุดน้ำพริกยำกุ้งสดกับผัก",
+            "Stuffed Egg Tofu with Sweet Gravy": "เต้าหู้ไข่ลูกเขย",
+            "Pork Ribs Soup with Chamuang Leaves": "ต้มกระดูกหมูใบชะมวง",
+            "Steamed Rice (Dish)": "ข้าวสวย(จาน)",
+            "Steamed Rice (Pot)": "ข้าวสวย(โถ)",
+            "Sticky Rice": "ข้าวเหนียว",
+            "Stir-fried Thai basil with minced pork and egg tofu and Japanese style omelette on rice": "ข้าวกะเพราเต้าหู้ไข่หมูสับไข่ข้น",
+           "Stir-fried Thai basil with minced pork on rice 🐷": "ข้าวกะเพราหมูสับ🐷",
+            "Stir-fried Thai basil wi with sliced pork on rice 🐷": "ข้าวกะเพราหมูชิ้น🐷",
+            "Stir-fried Thai basil with minced chicken on rice 🐔": "ข้าวกะเพราไก่สับ🐔",
+            "Stir-fried Thai basil with sliced chicken on rice 🐔": "ข้าวกะเพราไก่ชิ้น🐔",
+            "Stir-fried Thai basil with crispy pork on rice 🐽": "ข้าวกะเพราหมูกรอบ🐽",
+            "Stir-fried Thai basil with mushroom on rice 🍄‍🟫": "ข้าวกะเพราเห็ด🍄‍🟫",
+            "Stir-fried Thai basil with shrimp on rice🦐": "ข้าวกะเพรากุ้ง🦐",
+            "Stir-fried Thai basil with squid on rice🦑": "ข้าวกะเพราปลาหมึก🦑",
+            "Stir-fried Thai basil with pork neck on rice 🐽": "ข้าวกะเพราคอหมูย่าง🐽",
+            "Stir-fried Thai basil with deep-fried sea bass on rice🐟": "ข้าวกะเพราปลากะพงทอด",
+            "Stir-fried garlic with pork on rice 🐷": "ข้าวหมูกระเทียม🐷",
+            "Stir-fried garlic with chicken on rice 🐔": "ข้าวไก่กระเทียม🐔",
+            "Stir-fried garlic with shrimp on rice 🦐": "ข้าวกุ้งกระเทียม 🦐",
+            "Stir-fried garlic with squid on rice 🦑": "ข้าวปลาหมึกกระเทียม 🦑",
+            "Stir-fried garlic with pork belly on rice 🐽": "ข้าวหมูสามชั้นกระเทียม🐽",
+            "Stir-fried garlic with fried sea bass on rice 🐟": "ข้าวปลากะพงทอดกระเทียม🐟",
+            "Deep-fried shrimp with sweet and sour paste on rice🦐": "ข้าวกุ้งราดซอสสามรส 🦐",
+            "Deep-fried squid with sweet and sour paste on rice🦑": "ข้าวปลาหมึกราดซอสสามรส🦑",
+            "Deep-fried sea bass with sweet and sour paste on rice 🐟": "ข้าวปลากะพงทอดซอสสามรส 🐟",
+            "Thai fried rice with egg 🥚": "ข้าวผัดไข่ 🥚",
+            "Thai fried rice with egg and pork 🐷": "ข้าวผัดหมู🐷",
+            "Thai fried rice with egg and chicken 🐔": "ข้าวผัดไก่ 🐔",
+            "Thai fried rice with egg and shrimp 🦐": "ข้าวผัดกุ้ง🦐",
+            "Thai fried rice with egg and  squid 🦑": "ข้าวผัดปลาหมึก🦑",
+            "Thai fried rice with egg and fried sea bass 🐟": "ข้าวผัดปลากะพงทอด🐟",
+            "Thai fried rice with grilled pork neck and E-sarn dip 🐽": "ข้าวผัดคอหมูย่างน้ำจิ้มแจ่ว🐽",
+            "Thai fried rice with chinese pork sausage": "ข้าวผัดกุนเชียง",
+            "Stir-fried garlic and chilli with pork 🐷": "ข้าวหมูคั่วพริกกระเทียม🐷",
+            "Stir-fried garlic and chilli with chicken 🐔": "ข้าวไก่คั่วพริกกระเทียม🐔",
+            "Stir-fried garlic and chilli with shrimp 🦐": "ข้าวกุ้งคั่วพริกกระเทียม 🦐",
+            "Stir-fried garlic and chilli with squid 🦑": "ข้าวปลาหมึกคั่วพริกกระเทียม 🦑",
+            "Stir-fried garlic and chilli with deep-fried sea bass 🐟": "ข้าวปลากะพงทอดคั่วพริกกระเทียม 🐟",
+            "Stir-fried Chinese kale with crispy pork ": "ข้าวคะน้าหมูกรอบ",
+            "Stir-fried Chinese kale with crispy pork and fried egg": "ข้าวคะน้าหมูกรอบไข่ดาว",
+            "Spicy Thai curry paste with crispy pork on rice": "ข้าวผัดพริกแกงหมูกรอบ",
+            "Spicy Thal curry paste with shrimp on rice": "ข้าวผัดพริแกงกุ้ง",
+            "Spicy Thal curry paste with squid on rice": "ข้าวผัดพริกแกงปลาหมึก",
+            "Spicy Thai curry paste with deep-fried see bass on rice": "ข้าวผัดพริกแกงปลากะพงทอด",
+            "Spicy Thai curry paste with pork & fried egg on rice": "ข้าวผัดพริกแกงหมูไข่ดาว",
+            "Spicy Thai curry paste with chicken& fried egg on rice": "ข้าวผัดพริกแกงไก่ไข่ดาว",
+            "Stir-fried morning glory with crispy pork on rice": "ข้าวผักบุ้งหมูกรอบ",
+            "Thai omelette with minced pork on rice": "ข้าวไข่เจียวหมูสับ",
+            "Thai omelette with minced chicken on rice": "ข้าวไข่เจียวไก่สับ",
+            "Thai omelette with minced shrimp on rice": "ข้าวไข่เจียวกุ้งสับ",
+            "Thai omelette on rice": "ข้าวไข่เจียว",
+            "Rice with spicy shrimp soup (Tom Yum Kung) and minced pork thai omelett": "ชุดข้าวไข่เจียวหมูสับ กับต้มยำกุ้ง",
+            "Rice with deep fried flavored sea bass and minced port clear- soup with egg tofu": "ชุดข้าวราดปลากะพงทอดสามรส กับแกงจืดเต้าหู้ไข่หมูสับ",
+            "Spicy Papaya salad and deep-fried chicken wings": "ชุดสำตำไทย กับไก่ทอด",
+            "Stir-fried garlic sea bass on rice and Spicy chilli shrimp dip with vegetables": "ชุดข้าวราดปลากะพงทอดกระเทียม กับน้ำพริกยำกุ้งสดและผัก",
+            "Vegetable Pad Thai": "ผัดไทผัก",
+            "Pork Pad Thai": "ผัดไทหมู",
+            "Chicken Pad Thai": "ผัดไทไก่",
+            "Shrimp Pad Thai": "ผัดไทกุ้งสด",
+            "Squid Pad Thai": "ผัดไทปลาหมึก",
+            "Seafood Pad Thai": "ผัดไททะเล",
+            "Pad Si Ew": "ผัดซีอิ้ว",
+            "Pad Ki Mao": "ผัดขี้เมา",
+            "Pad Mama": "มาม่าผัด",
+            "Pork Suki Soup": "สุกกี้น้ำหมู",
+            "Chicken Suki Soup": "สุกกี้น้ำไก่",
+            "Stir-fried Pork Suki": "สุกกี้แห้งหมู",
+            "Stir-fried Chicken Suki": "สุกกี้แห้งไก่",
+            "Spaghetti with Tomato Sauce": "สปาเก็ตตี้ผัดซอสมะเขือเทศ",
+            "Spaghetti with Chili & Garlic": "สปาเก็ตตี้ผัดกระเทียมและพริกแห้ง",
+            "Spaghetti Ki Mao Vegetable": "สปาเก็ตตี้ผัดขี้เมาผัก",
+            "Spaghetti Ki Mao Pork": "สปาเก็ตตี้ผัดขี้เมาหมู",
+            "Spaghetti Ki Mao Chicken": "สปาเก็ตตี้ผัดขี้เมาไก่",
+            "Spaghetti Ki Mao Shrimp": "สปาเก็ตตี้ผัดขี้เมากุ้ง",
+            "Spaghetti Ki Mao Squid": "สปาเก็ตตี้ผัดขี้เมาปลาหมึก",
+            "Spaghetti Ki Mao Seafood": "สปาเก็ตตี้ผัดขี้เมาทะเล",
+            "Spaghetti Carbonara withdeep-fried bacons": "สปาเก็ตตี้คาโบนาล่าและเบคอนทอดกรอบ",
+            "Minced pork clear soup with Ivy gourd leaves": "แกงจืดตำลึงหมูสับ",
+            "Minced pork clear soup with Ivy gourd leaves and tofu": "แกงจืดตำลึงเต้าหู้ไข่หมูสับ",
+            "Thai omelette clear soup with spring onion": "แกงจืดไข่น้ำ/ไข่เจียวน้ำ",
+            "Minced pork clear soup with Chinese cabbage": "แกงจืดเต้าหู้ไข่หมูสับ",
+            "Tom Yum Goong (Shrimp)": "ต้มยำกุ้ง",
+            "Tom Yum Chicken": "ต้มยำไก่",
+            "Tom Yum Seafood": "ต้มยำทะเล",
+            "Spare ribs spicy E-sarn soup(Tom Saap)": "ต้มแซ่บกระดูกหมูอ่อน",
+            "Spicy coconut milk soup with shrimp and Pak-kut": "ต้มกระทิผักกูดกุ้งสด",
+            "Spicy lemon grass soup with squid": "หมึกแซ่บต้มตะไคร้",
+            "Spicy coconut milk and galangal soup with chicken(Tom Kha Gai )": "ต้มข่าไก่",
+            "Spicy coconut milk and galangal soup with seafood": "ต้มข่าทะเล",
+            "Deep-fried pork": "หมูทอด",
+            "Grilled E-sarn sausages": "ไส้กรอกอีสาน",
+            "Pork Gyoza": "เกี๊ยวซ่าหมู",
+            "Deep-fried shrimp cakes": "ทอดมันกุ้ง",
+            "French Fries": "เฟรนซ์ฟราย",
+            "Chicken Nuggets": "นักเก็ตไก่",
+            "Deep fried chicken wings with flour": "ปีกไก่ทอด",
+            "Deep fried chicken tendors with flour": "เอ็นไก่ทอด",
+            "Baked chicken wings with spicy sauce": "ปีกไก่อบสไปซี่",
+            "Grilled Pork Neck": "คอหมูย่าง",
+            "Deep-fried shrimp with flour": "กุ้งชุบแป้งทอด",
+            "Deep-fried squid with flour": "ปลาหมึกชุบแป้งทอด",
+            "Deep-fried mushroom with flour": "เห็ดหิมะชุบแป้งทอด",
+            "Fried Chinese Sausage": "กุนเชียงทอด",
+            "Fried Thai pork sausage": "หมูยอทอด",
+            "Stir-fried garlic pork belly with spicy seafood sauce": "หมูสามชั้นคั่วพริกเกลือ",
+            "Stir-fried garlic and chilli with minced pork": "หมูคั่วพริกกระเทียม",
+            "Stir-fried garlic and chilli with minced chicken": "ไก่คั่วพริกกระเทียม",
+            "Stir-fried garlic and chilli with seafood": "ทะเลคั่วพริกกระเทียม",
+            "Thai omelette": "ไข่เจียว",
+            "Deep-fried egg with tamarined sauce": "ไข่ลูกเขย",
+            "Thai omelette with minced pork": "ไข่เจียวหมูสับ",
+            "Thai omelette with minced chicken": "ไข่เจียวไก่สับ",
+            "Thai omelette with minced shrimp": "ไข่เจียวกุ้งสับ",
+            "Stir-fried Thai Basil with Sliced Pork": "ผัดกะเพราหมูชิ้น",
+            "Stir-fried Thai Basil with Sliced Chicken": "ผัดกะเพราไก่ชิ้น",
+            "Stir-fried Thai Basil with Minced Pork": "ผัดกะเพราหมูสับ",
+            "Stir-fried Thai Basil with Minced Chicken": "ผัดกะเพราไก่สับ",
+            "Stir-fried Thai Basil with Seafood": "ผัดกะเพราทะเล",
+            "Stir-fried Thai Basil with Egg Tofu & Minced Pork": "ผัดกะเพราเต้าหู้ไข่หมูสับ",
+            "Stir-fried vegetables with shell sauce (Morning Glory)": "ผัดผักน้ำมันหอยผักบุ้ง",
+            "Stir-fried vegetables with shell sauce (Bean Sprouts & Tofu)": "ผัดผักน้ำมันหอยเต้าหู้ถั่วงอก",
+            "Stir-fried vegetables with shell sauce (Chinese Cabbage)": "ผัดผักน้ำมันหอยผักกาดขาว",
+            "Stir-fried Ivy Gourd leaves with Egg": "ผัดใบตำลึงใส่ไข่",
+            "Stir-fried Cabbage with Fish Sauce": "ผัดกะหล่ำปีน้ำปลา",
+            "Fried Shrimp with sweet and sour paste": "กุ้งทอดราดซอสมะขาม",
+            "Fried Shrimp with Triple Flavor Sauce": "กุ้งทอดราดซอสสามรส",
+            "Fried Sea Bass with sweet and sour paste": "ปลากะพงทอดราดซอสมะขาม",
+            "Fried Sea Bass with Triple Flavor Sauce": "ปลากะพงทอดราดซอสสามรส",
+            "Stir-fried garlic with pork": "หมูผัดกระเทียม",
+            "Stir-fried garlic with chicken": "ไก่ผัดกระเทียม",
+            "Stir-fried garlic with seafood": "ทะเลผัดกระเทียม",
+            "Stir-fried garlic with pork liver": "ตับทอดกระเทียม",
+            "Spicy Thai curry paste with pork": "ผัดเครื่องแกงหมู",
+            "Stir-fried Chicken with Curry Paste": "ผัดเครื่องแกงไก่",
+            "Spicy Thai curry paste with crispy pork": "ผัดเครื่องแกงหมูกรอบ",
+            "Spicy Thai curry paste with seafood": "ผัดเครื่องแกงทะเล",
+            "Spicy E-sarn style salad with deep-fried sea bass": "ลาบปลากะพง",
+            "Spicy E-sarn style salad with minced pork": "ลาบหมู",
+            "Spicy E-sarn style salad with minced chicken": "ลาบไก่",
+            "Spicy E-sarn style salad with crispy pork": "ลาบหมูกรอบ",
+            "Spicy E-sarn style salad with mushroom": "ลาบเห็ด",
+            "Spicy E-sarn style salad with pork liver(Tap Wan)": "ตับหวาน",
+            "Spicy E-sarn style salad with pork neck": "น้ำตกคอหมูย่าง",
+            "Spicy Mama Salad with Minced Pork": "ยำมาม่าหมูสับ",
+            "Spicy Mama Salad with Minced Chicken": "ยำมาม่าไก่สับ",
+            "Spicy Mama Salad with Seafood": "ยำมาม่าทะเล",
+            "Spicy Glass Noodle Salad with Seafood": "ยำวุ้นเส้นทะเล",
+            "Spicy Glass Noodle Salad with Shrimp": "ยำวุ้นเส้นกุ้งสด",
+            "Spicy Glass Noodle Salad with Minced Pork": "ยำวุ้นเส้นหมูสับ",
+            "Spicy Glass Noodle Salad with Minced Chicken": "ยำวุ้นเส้นไก่สับ",
+            "Spicy Pak-kut salad with minced pork and shrimp": "ยำผักกูดหมูสับกุ้งสด",
+            "Spicy salad with shrimp": "ยำกุ้งสด",
+            "Spicy salad with Raw shrimp": "ยำกุ้งดิบ",
+            "Spicy salad with pork neck": "ยำคอหมูย่าง",
+            "Spicy salad with Thai pork sausage": "ยำหมูยอ",
+            "Spicy salad with Chinese pork sausage": "ยำกุนเชียง",
+            "Spicy salad with fried eggs": "ยำไข่ดาว",
+            "(Som Tum Thai) Spicy Papaya salad with carrots, tomato, peanuts, long beans, dried shrimp": "ส้มตำไทย",
+            "Spicy Papaya salad with carrots, tomato, peanuts, long beans, dried shrimp and salted fermented egg": "ส้มตำไทยไข่เค็ม",
+            "Spicy Papaya salad with carrots, tomato, peanuts, long beans and seafood": "ตำทะเล",
+            "Spicy Papaya salad with crab and fermented fish": "ส้มตำปูปลาร้า",
+            "Spicy tomato salad with carrots, peanuts, long beans, dried shrimp": "ตำมะเขือเทศ",
+            "Streamed sea bass with Spicy and sour seafood dip": "ปลากะพงลวกจิ้ม",
+            "Streamed pork with Spicy and sour seafood dip": "หมูมะนาว",
+            "Streamed chicken with Spicy and sour seafood dip": "ไก่มะนาว",
+            "Pork sausages with Spicy and sour seafood dip": "หมูยอลวกจิ้ม",
+            "Freash shrimp with Spicy and sour seafood dip": "กุ้งแช่น้ำปลา",
+            "Seafood with Spicy and sour seafood dip": "ทะเลลวกจิ้ม",
+            "Ice Matcha Latte🍵": "มัจฉะลาเต้🍵",
+            "Ice Thai Green Tea Milk🧊": "ชาเขียวนมเย็น🧊",
+            "Ice Thai Black Tea🧊": "ชาดำเย็น🧊",
+            "Iced Thai Milk Tea 🧊": "ชาไทยเย็น 🧊",
+            "Iced Thai Lemon Tea🧊": "ชามะนาวเย็น🧊",
+            "Ice Cocoa🧊": "โกโก้เย็น🧊",
+            "Ice Milk with caramel🧊": "คาราเมลนมสดเย็น🧊",
+            "Ice Thai Pink Milk🧊": "นมชมพูเย็น🧊",
+            "Ice Thai Blue Milk🧊": "นมอัญชัน🧊",
+            "O-Liang (Ice Thai Black Coffee)": "โอเลี้ยง",
+            "Ice Thai Black coffee with Milk": "กาแฟโบราณ",
+            "Hot Tea Pot (Green tea/Jasmin/Earl Grey/Gamomille) ☕️": "ชาร้อน☕️",
+            "Hot/Ice Americano coffee": "กาแฟอเมริกาโน่น",
+            "Hot Ginger Tea": "น้ำขิงร้อน",
+            "Iced Ginger Tea": "น้ำขิงเย็น",
+            "(Small) Water": "น้ำเปล่า(ขวดเล็ก)",
+            "(Large) Water": "น้ำเปล่า(ขวดใหญ่)",
+            "Cola": "น้ำอัดลม(โคล่า)",
+            "Red Soda": "น้ำอัดลม(แดง)",
+            "Green Soda": "น้ำอัดลม(เขียว)",
+            "Sprite": "สไปร์ท",
+            "Soda Water": "โซดา",
+            "Palm Juice": "น้ำตาลสด",
+            "Sugarcane juice": "น้ำอ้อยต้ม",
+            "Oishi Green Tea (Original/Japanese rice/Honey Lemon)": "โออิชิกรีนที",
+            "Honey Lemon Soda": "น้ำผึ้งมะนาวโซดา",
+            "Butterfly Pea Lemon Soda": "อัญชันมะนาวโซดา",
+            "Red syrup with lemon soda": "แดงมะนาวโซดา",
+            "Green syrup with lemon soda": "เขียวมะนาวโซดา",
+            "Matcha with lemon soda": "มัจฉะมะนาวโซดา",
+            "Lychee Soda": "ลิ้นจี่โซดา",
+            "Strawberry Soda": "สตอเบอรี่โซดา",
+            "Roselle tea soda":"กระเจี๊ยบโซดา",
+            "Orange Soda": "ส้มโซดา",
+            "Soda": "โซดา",
+            "Singha (Small)": "เบียร์สิงห์(เล็ก)",
+            "Singha (Large)": "เบียร์สิงห์(ใหญ่)",
+            "Leo (Can)": "เบียร์ลีโอ(กระป๋อง)",
+            "Leo (Bottle)": "เบียร์ลีโอ(ขวด)",
+            "Chang": "เบียร์ช้าง",
+            "Heineken": "เบียร์ไฮเนเกน",
+            "Watermelon Smoothie": "แตงโมปั่น",
+            "Banana Smoothie": "กล้วยปั่น",
+            "Orange Smoothie": "ส้มปั่น",
+            "Lemon Smoothie": "มะนาวปั่น",
+            "Passion Fruit Smoothie": "เสาวรสปั่น",
+            "Strawberry Smoothie": "สตอเบอรี่ปั่น"
+        };
+
+        let cart = [];
+        let cur = {};
+        let editingIndex = -1;
+
+        function init() {
+            const nav = document.getElementById('tab-nav');
+            const cont = document.getElementById('menu-container');
+            menuData.forEach((cat, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = cat.name; btn.id = `btn-${cat.id}`;
+                btn.className = `px-4 py-2 rounded-full text-sm font-bold ${idx===0?'bg-green-primary text-white':'bg-white text-gray-500 border border-gray-200'}`;
+                btn.onclick = () => showPage(cat.id);
+                nav.appendChild(btn);
+
+                const div = document.createElement('div');
+                div.id = `page-${cat.id}`; div.className = `tab-content ${idx===0?'active-tab':''}`;
+                let inner = ``;
+                cat.items.forEach(item => {
+                    if(item.startsWith("{H}")) { inner += `<div class="header-group">${item.replace("{H}","")}</div>`; }
+                    else { inner += `<div class="bg-white p-4 mb-3 rounded-2xl flex justify-between items-center shadow-sm border border-gray-100 item-card" data-name="${item}" onclick="openM('${item}', ${cat.id})"><span class="menu-item-text">${item}</span><div class="bg-green-50 text-green-700 p-2 rounded-full">+</div></div>`; }
+                });
+                div.innerHTML = inner; cont.appendChild(div);
+            });
+            renderSumPage();
+        }
+
+        function openM(name, pid, editIdx = -1) {
+            editingIndex = editIdx;
+            if(editIdx > -1) {
+                cur = { ...cart[editIdx] };
+            } else {
+                cur = { name, qty: 1, spice: "Medium", soup: "Creamy Soup", egg: "No Egg", sweet: "Normal Sweet", note: "", pid };
+            }
+
+            document.getElementById('m-name').innerText = name;
+            document.getElementById('m-qty').innerText = cur.qty;
+            document.getElementById('m-note').value = cur.note;
+            document.getElementById('modal-confirm-btn').innerText = editIdx > -1 ? "Save Changes" : "Confirm";
+
+            // Logic Spice
+            const noSpiceKeys = ["Rice", "Omelet", "Soup", "Drink", "Beer", "Appetizers / Entree", "Fried Pork", "Sausage", "French Fries"];
+            const isNoSpice = noSpiceKeys.some(s => name.includes(s)) || cur.pid >= 12;
+            document.getElementById('spice-box').style.display = isNoSpice ? 'none' : 'block';
+            document.getElementById('spice-opts').innerHTML = ["Non-Spicy", "Mild", "Medium", "Spicy"].map(s => 
+                `<button onclick="setO('spice','${s}')" class="opt-btn spice-btn ${s===cur.spice?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Soup
+            const isSoup = name.includes("Tom Yum");
+            document.getElementById('soup-box').style.display = isSoup ? 'block' : 'none';
+            document.getElementById('soup-opts').innerHTML = ["Creamy Soup", "Clear Soup"].map(s => 
+                `<button onclick="setO('soup','${s}')" class="opt-btn soup-btn ${s===cur.soup?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Egg
+            const riceMenu = ["Basil", "Garlic", "Triple Flavor", "Stir-fry", "Curry Paste"];
+            const isRice = riceMenu.some(s => name.includes(s)) && !name.includes("Set");
+            document.getElementById('egg-box').style.display = isRice ? 'block' : 'none';
+            document.getElementById('egg-opts').innerHTML = ["No Egg", "Fried Egg", "Omelet", "Creamy Omelet", "Boiled Egg"].map(s => 
+                `<button onclick="setO('egg','${s}')" class="opt-btn egg-btn ${s===cur.egg?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Sweet
+            const isSweet = (cur.pid === 12 || cur.pid === 13 || cur.pid === 15) && !name.includes("Water") && !name.includes("Beer");
+            document.getElementById('sweet-box').style.display = isSweet ? 'block' : 'none';
+            document.getElementById('sweet-opts').innerHTML = ["No Sugar", "Less Sweet", "Normal Sweet", "Extra Sweet"].map(s => 
+                `<button onclick="setO('sweet','${s}')" class="opt-btn sweet-btn ${s===cur.sweet?'opt-active':''}">${s}</button>`).join('');
+
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function setO(type, val) {
+            cur[type] = val;
+            document.querySelectorAll(`.${type}-btn`).forEach(b => {
+                b.classList.remove('opt-active');
+                if(b.innerText === val) b.classList.add('opt-active');
+            });
+        }
+
+        function mQty(v) { cur.qty = Math.max(1, cur.qty + v); document.getElementById('m-qty').innerText = cur.qty; }
+
+        function add() {
+            cur.note = document.getElementById('m-note').value;
+            if(editingIndex > -1) {
+                cart[editingIndex] = {...cur};
+            } else {
+                cart.push({...cur});
+            }
+            updateCartUI(); 
+            closeM();
+            if(editingIndex > -1) renderSum();
+            editingIndex = -1;
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-num').innerText = cart.length;
+            document.getElementById('cart-btn').classList.toggle('hidden', cart.length === 0);
+        }
+
+        function closeM() { document.getElementById('modal').classList.add('hidden'); editingIndex = -1; }
+
+        function showPage(id) {
+            document.querySelectorAll('.tab-content').forEach(p => p.classList.remove('active-tab'));
+            document.getElementById(`page-${id}`).classList.add('active-tab');
+            document.querySelectorAll('#tab-nav button').forEach(b => b.className = 'px-4 py-2 rounded-full text-sm font-bold bg-white text-gray-500 border border-gray-200');
+            if(document.getElementById(`btn-${id}`)) document.getElementById(`btn-${id}`).className = 'px-4 py-2 rounded-full text-sm font-bold bg-green-primary text-white';
+            if(id === 16) renderSum();
+            window.scrollTo(0,0);
+        }
+       function renderSumPage() {
+    const sum = document.createElement('div');
+    sum.id = 'page-16';
+    sum.className = 'tab-content';
+
+    sum.innerHTML = `
+        <h2 class="text-3xl font-black mb-6">Your Order</h2>
+
+        <div id="sum-list" class="space-y-4 mb-8"></div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-md mb-6">
+            <p class="font-bold">Table No:</p>
+            <p id="confirm-table" class="text-2xl font-black text-green-700">-</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-md mb-8">
+            <p class="font-bold mb-2">Additional Notes</p>
+            <textarea 
+                id="final-note"
+                class="w-full border p-3 rounded-xl text-sm bg-gray-50"
+                rows="3"
+                placeholder="Anything you want us to know? (e.g. Allergies, serve together...)"></textarea>
+        </div>
+
+        <button onclick="submitOrder()" 
+            class="w-full bg-green-primary text-white py-5 rounded-2xl font-black text-xl shadow-xl mb-4">
+            Submit Order
+        </button>
+
+        <button onclick="showPage(1)" 
+            class="w-full text-gray-400 font-bold py-4">
+            Add More Items
+        </button>
+    `;
+    document.getElementById('menu-container').appendChild(sum);
+}
+
+        function renderSum() {
+            const list = document.getElementById('sum-list');
+            document.getElementById('confirm-table').innerText = document.getElementById('table-no').value || "Enter table number above";
+            if(cart.length === 0) { list.innerHTML = `<p class="text-center py-10">Your cart is empty</p>`; return; }
+            list.innerHTML = cart.map((it, idx) => `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border flex justify-between items-center">
+                    <div onclick="openM('${it.name}', ${it.pid}, ${idx})" class="flex-1 cursor-pointer">
+                        <div class="font-black text-lg">${it.name} <span class="text-green-700">x${it.qty}</span></div>
+                        <div class="text-[11px] text-gray-500 leading-tight">
+                            ${(it.pid < 12 && !["Rice", "Omelet", "Soup", "Appetizer", "Beer"].some(s => it.name.includes(s))) ? it.spice : ''}
+                            ${it.name.includes("Tom Yum") ? ' | ' + it.soup : ''}
+                            ${it.egg !== "No Egg" ? ' | ' + it.egg : ''}
+                            ${(it.pid >= 12 && !it.name.includes("Water") && !it.name.includes("Beer")) ? ' | ' + it.sweet : ''}
+                            ${it.note ? ' | Note: ' + it.note : ''}
+                        </div>
+                        <div class="text-[10px] text-blue-500 font-bold mt-1">Click to edit</div>
+                    </div>
+                    <button onclick="rem(${idx})" class="ml-4 bg-red-50 text-red-500 px-3 py-2 rounded-xl text-xs font-bold">Remove</button>
+                </div>`).join('');
+        }
+
+        function rem(i) { if(confirm("Remove this item?")) { cart.splice(i, 1); updateCartUI(); renderSum(); } }
+
+        function submitOrder() {
+            const table = document.getElementById('table-no').value;
+            if(!table) { alert("Please enter your table number"); window.scrollTo(0,0); return; }
+            if(cart.length === 0) { alert("Your cart is empty"); return; }
+            
+            // Translate order to Thai for kitchen
+            let orderText = `📍 ออเดอร์จากโต๊ะ: ${table}\n\n`;
+
+const finalNote = document.getElementById('final-note')?.value;
+
+if(finalNote) {
+    orderText += `📝 หมายเหตุเพิ่มเติมจากลูกค้า:\n${finalNote}\n\n`;
+}
+            cart.forEach((it, i) => {
+                const thaiName = itemThaiMap[it.name] || it.name;
+                const thaiSpice = translationMap[it.spice] || it.spice;
+                const thaiSoup = translationMap[it.soup] || it.soup;
+                const thaiEgg = translationMap[it.egg] || it.egg;
+                const thaiSweet = translationMap[it.sweet] || it.sweet;
+
+                orderText += `${i+1}. ${thaiName} x${it.qty}\n`;
+                
+                if(it.pid < 12 && !["Rice", "Omelet", "Soup", "Appetizer", "Beer"].some(s => it.name.includes(s))) 
+                    orderText += ` - เผ็ด: ${thaiSpice}\n`;
+                if(it.name.includes("Tom Yum")) 
+                    orderText += ` - น้ำ: ${thaiSoup}\n`;
+                if(it.egg !== "No Egg") 
+                    orderText += ` - เพิ่ม: ${thaiEgg}\n`;
+                if(it.pid >= 12 && !it.name.includes("Water") && !it.name.includes("Beer")) 
+                    orderText += ` - หวาน: ${thaiSweet}\n`;
+                if(it.note) 
+                    orderText += ` - โน้ต: ${it.note}\n`;
+                
+                orderText += `------------------\n`;
+            });
+
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = "https://formsubmit.co/baibuabarn@gmail.com";
+            const fields = { _subject: `Order Table ${table} (EN Interface)`, message: orderText, _captcha: "false", _template: "box" };
+            for (const key in fields) {
+                const input = document.createElement("input");
+                input.type = "hidden"; input.name = key; input.value = fields[key];
+                form.appendChild(input);
+            }
+            document.body.appendChild(form); form.submit();
+        }
+
+        function searchMenu() {
+            let input = document.getElementById('search-input').value.toLowerCase();
+            document.querySelectorAll('.item-card').forEach(card => {
+                card.style.display = card.getAttribute('data-name').toLowerCase().includes(input) ? 'flex' : 'none';
+            });
+            document.querySelectorAll('.tab-content').forEach(p => p.classList.add('active-tab'));
+            if(input === "") showPage(1);
+        }
+
+        init();
+    </script>
+</body>
+</html>
+
